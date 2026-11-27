@@ -78,7 +78,8 @@ def test_pdf_encrypts_to_jm_and_verifies(fake_images, key_file, tmp_path):
     from core.pipeline import encrypt_to_openjm
 
     pdf = images_to_pdf(fake_images, tmp_path / "book.pdf")
-    jm = encrypt_to_openjm(pdf, str(key_file))
+    keys = {1: bytes.fromhex(json.loads(key_file.read_text(encoding="utf-8"))["1"])}
+    jm = encrypt_to_openjm(pdf, keys)
 
     assert jm.suffix == ".jm"
     assert jm.is_file()

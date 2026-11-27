@@ -2,7 +2,9 @@
 
 AstrBot 插件：**群里发一个 JM 号，机器人把内容打包成 PDF、用 [openjm](https://github.com/qichen-sbgh/openjm) 加密成 `.jm`，只把文件发回群里。**
 
-配套的阅读端是 [openjm-mobile](https://github.com/qichen-sbgh/openjm-mobile)：群里的人点开 `.jm` 就能在 App 里读，文件本身在 QQ 里是加密的、文件名是脱敏的。
+配套阅读端是 [openjm-mobile](https://github.com/qichen-sbgh/openjm-mobile)：群里的人点开 `.jm` 就能在 App 里读，文件本身在 QQ 里是加密的、文件名是脱敏的。
+
+**装上就能用**：根密钥已内置（与正式版 App 同一把），进群发一条 `/openjm enable` 即可，不需要改任何配置文件。
 
 ## 它做什么
 
@@ -14,21 +16,11 @@ AstrBot 插件：**群里发一个 JM 号，机器人把内容打包成 PDF、�
 失败时：给原消息贴一个「失败」表情，不发任何东西
 ```
 
-- **只发文件**：成功时消息里只有 `.jm` 附件，不附带标题、页数、来源——群里其他人看不出内容是什么
+- **只发文件**：成功时消息里只有 `.jm` 附件，不附带标题、页数、来源
 - **不重复**：同一个号成功发过之后，`dedupe_days`（默认 7）天内再发不会重复处理
-- **白名单**：只有配置里的群才生效，其它群发数字没有任何反应
+- **按群开关**：没启用的群发数字没有任何反应；启用方式见下
 - **黑名单**：指定的号直接跳过
-
-## 前置条件
-
-| 依赖 | 说明 |
-| --- | --- |
-| AstrBot `>= 3.5`（推荐 v4） | 插件宿主 |
-| NapCat（OneBot v11 协议端） | 贴表情与发文件都走 OneBot API |
-| Python 3.9+ | 依赖 `jmcomic` / `pymupdf` / `openjm` |
-| openjm 根密钥 | 用来加密 `.jm`；和阅读端 App 里内置的那把必须一致 |
-
-> 贴表情用的是 `set_msg_emoji_like`，需要协议端支持（NapCat 支持）。发文件用的是 `Comp.File`，在 OneBot v11 适配器下会转成群文件上传。
+- **只处理群聊**：私聊不管
 
 ## 安装
 
@@ -42,21 +34,46 @@ cd astrbot_plugin_openjm
 pip install -r requirements.txt
 ```
 
-然后在 AstrBot WebUI 的插件配置里填：
+重启 AstrBot，然后在目标群里让管理员发：
 
-1. `group_whitelist`：允许使用的群号（**留空则完全不启用**）
-2. `openjm_key_file`：根密钥 JSON 的路径，内容形如 `{"1": "<64 位 hex>"}`
+```text
+/openjm enable      # 启用本群
+/openjm disable     # 关闭本群
+/openjm             # 查看状态（密钥来源、白名单数量、重复窗口）
+```
 
-密钥文件不要提交到任何仓库；本插件也支持用环境变量 `OPENJM_KEY_FILE` 指定。
+启用后群里发 5-9 位纯数字就会触发，不需要再改配置。
+
+## 前置条件
+
+| 依赖 | 说明 |
+| --- | --- |
+| AstrBot `>= 3.5`（推荐 v4） | 插件宿主 |
+| NapCat（OneBot v11 协议端） | 贴表情与发文件都走 OneBot API |
+| Python 3.9+ | 依赖 `jmcomic` / `pymupdf` / `openjm` |
+| 能访问 JM 站点 | 需要登录时填 `jmcomic_option_file`（cookies） |
+
+> 贴表情用 `set_msg_emoji_like`（NapCat 支持）；发文件用 `Comp.File`，OneBot v11 适配器会转成群文件上传。
+
+## 关于内置密钥
+
+`.jm` 是对称加密：插件加密、App 解密，两端必须是同一把根密钥。App 里那把在打包时就焊死了，
+所以插件要产出 App 能解开的文件，只能内置同一把。
+
+它本来也不算什么秘密——正式包 `openjm-0.1.0.apk` 是公开发布的，钥匙就在 `assets/keys.json` 里，
+`unzip` 一行命令就能拿到。项目在 `decisions.md` 里写明的安全边界是「躲群文件扫描与哈希指纹」，
+不是对抗逆向。内置的代价因此可以接受，换来的是零配置。
+
+想换成自己的钥匙：填 `openjm_key_file` 指向新密钥文件，同时**重新打包 App**（否则 App 解不开）。
 
 ## 配置项
 
 | 配置 | 类型 | 默认 | 说明 |
 | --- | --- | --- | --- |
-| `group_whitelist` | list | `[]` | 启用的群号；**空 = 全都不启用**（安全默认） |
+| `group_whitelist` | list | `[]` | 额外预置的群号；平时用 `/openjm enable` 更省事 |
 | `jm_blacklist` | list | `[]` | 不解析的号 |
 | `dedupe_days` | int | `7` | 成功记录保留天数；0 = 每次都重新解析 |
-| `openjm_key_file` | string | `""` | 根密钥 JSON 路径；留空读 `OPENJM_KEY_FILE` |
+| `openjm_key_file` | string | `""` | 覆盖内置密钥；留空即用内置 |
 | `work_dir` | string | `""` | 临时目录；留空用插件数据目录下 `work/` |
 | `jmcomic_option_file` | string | `""` | jmcomic 的 `option.yml`，需要 cookies / 代理时填 |
 | `emoji_processing` | string | `"324"` | 开始处理时贴的表情 ID；留空不贴 |
@@ -66,47 +83,47 @@ pip install -r requirements.txt
 
 ### 表情 ID 怎么填
 
-`set_msg_emoji_like` 的 `emoji_id` 是 QQ 小黄脸编号（例如 `324`）。可以先用 NapCat 的调试面板对任意消息调用一次，试出想要的表情编号再填进来；留空则完全不贴表情。
+`set_msg_emoji_like` 的 `emoji_id` 是 QQ 小黄脸编号（例如 `324`）。用 NapCat 调试面板对任意消息试一次就能找到想要的编号；留空则完全不贴。
 
-## 工作流程（实现细节）
+## 工作流程
 
-1. 收到群消息 → 群白名单校验 → NFKC 归一化后匹配 `^[0-9]{5,9}$`（中文输入法的全角数字也能识别）
-2. 黑名单校验 → 7 天成功记录校验（按 JM 号加进程内锁，防并发重复下载）
+1. 收到群消息 → 群是否启用（配置白名单 ∪ `/openjm enable`）→ NFKC 归一化后匹配 `^[0-9]{5,9}$`（中文输入法的全角数字也能识别）
+2. 黑名单 → 7 天成功记录（按号加进程内锁，防并发重复下载）
 3. 贴「处理中」表情
 4. `jmcomic` 下载图片到 `work_dir/<jm_id>/`，按章节顺序收集
-5. `pymupdf` 把图片合成 PDF（一图一页，原图嵌入不重新编码）
-6. `openjm` SDK 加密成 `.jm`，文件名由 SDK 脱敏成 `doc_日期_随机.jm`
+5. `pymupdf` 合成 PDF（一图一页，原图嵌入不重新编码）
+6. `openjm` 加密成 `.jm`，文件名由 SDK 脱敏成 `doc_日期_随机.jm`
 7. 只把 `.jm` 发回群；成功后写入成功记录
-8. 10 分钟后清理本次的图片与 PDF
+8. 10 分钟后清理图片与 PDF
 
 ## 已知限制
 
 - **只做 PDF**：协议预留了扩展名，但阅读端 v1 只渲染 PDF
 - **只做群聊**：私聊不处理
-- **不重试**：下载失败只贴表情，不自动重试（用户重发即可）
-- **不保证上传成功**：成功记录在文件交给 AstrBot 之后写入；如果协议端上传失败，这条号在窗口期内不会重试
-- **需要能访问 JM 站点**：网络不通、需要登录（cookies 填 `jmcomic_option_file`）时会失败
+- **不重试**：下载失败只贴表情，用户重发即可
+- **上传失败不会补偿**：成功记录在文件交给 AstrBot 之后写入，协议端上传失败时窗口期内不会重试
+- **内置密钥等同公开**：见上一节；要更高强度只能自己换钥匙并重新打包 App
 
 ## 开发
 
 ```bash
 pip install -r requirements.txt
 pip install pytest
-python -m pytest -q
+python -m pytest -q        # 39 例，不联网、不需要 AstrBot
 ```
 
-测试不依赖 AstrBot、也不联网：图片用 `pymupdf` 现造，加密链路用临时密钥跑通
-「图片 → PDF → .jm → 解密回 PDF 校验哈希」。
+测试覆盖入口规则、7 天记录、群开关、配置归一化，以及「图片 → PDF → .jm → 解密回 PDF 校验哈希」的完整加密链路
+（图片用 `pymupdf` 现造，不依赖网络）。
 
 ```
-core/            纯逻辑：配置归一化、入口规则、成功记录、下载、打包、加密
-main.py          AstrBot 接线：事件、贴表情、发文件
+core/              纯逻辑：配置归一化 / 入口规则 / 成功记录 / 群开关 / 下载 / 打包 / 加密 / 内置密钥
+main.py            AstrBot 接线：事件、贴表情、发文件、/openjm 指令
 _conf_schema.json  配置定义（WebUI 自动生成表单）
 ```
 
 ## 与 jm_cosmos 的关系
 
-本插件的点子来自 [astrbot_plugin_jm_cosmos](https://github.com/GEMILUXVII/astrbot_plugin_jm_cosmos)，
+点子来自 [astrbot_plugin_jm_cosmos](https://github.com/GEMILUXVII/astrbot_plugin_jm_cosmos)，
 但按"最小可用"重写：只保留「群里发号码 → 出 PDF → 加密成 `.jm`」这一条链路，
 不做搜索、订阅、配额、ZIP 打包等功能。
 

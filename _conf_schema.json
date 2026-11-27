@@ -1,9 +1,9 @@
 {
   "group_whitelist": {
-    "description": "启用的 QQ 群号（白名单）",
+    "description": "额外启用的 QQ 群号（可选）",
     "type": "list",
     "default": [],
-    "hint": "只有这些群里发的纯数字消息才会被当作 JM 号解析；留空 = 任何群都不启用"
+    "hint": "平时不用填：在群里发 /openjm enable 就能启用本群（记录在插件数据目录）。这里适合批量预置"
   },
   "jm_blacklist": {
     "description": "JM 号黑名单",
@@ -19,11 +19,10 @@
     "hint": "同一个号在这么多天内成功发过就不再重复解析；0 = 每次都重新解析"
   },
   "openjm_key_file": {
-    "description": "openjm 根密钥文件",
+    "description": "覆盖内置根密钥（可选）",
     "type": "string",
     "default": "",
-    "hint": "JSON 文件，形如 {\"1\": \"<64 位 hex>\"}；留空则读环境变量 OPENJM_KEY_FILE。不要把密钥填在这里，填路径",
-    "obvious_hint": true
+    "hint": "留空 = 用内置密钥（与正式版 App 一致，装上就能用）。只有想换自己的钥匙时才填路径，且 App 也要重新打包"
   },
   "work_dir": {
     "description": "临时工作目录",

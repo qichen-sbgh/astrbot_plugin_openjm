@@ -1,10 +1,11 @@
-"""pipeline 的端到端测试：把"下载"换成假数据，验证 下载 → PDF → .jm → 清理 的编排。"""
+"""pipeline 的端到端测试：把"下载"换成假数据，验证 下载 → PDF → .jm → 校验 → 清理 的编排。"""
 
 from __future__ import annotations
 
 import pymupdf
 import pytest
 
+from core.builtin_key import builtin_keys
 from core.config import PluginConfig
 from core.source import Album
 
@@ -29,17 +30,29 @@ def fake_images(tmp_path):
     return images
 
 
-@pytest.fixture()
-def key_file(tmp_path):
+def test_resolve_keys_falls_back_to_builtin():
+    cfg = PluginConfig.from_mapping({"openjm_key_file": ""})
+    keys, source = __import__("core.pipeline", fromlist=["resolve_keys"]).resolve_keys(cfg)
+    assert keys == builtin_keys()
+    assert "内置" in source
+
+
+def test_resolve_keys_prefers_configured_file(tmp_path):
     import json
     import secrets
 
-    path = tmp_path / "keys.json"
-    path.write_text(json.dumps({"1": secrets.token_hex(32)}), encoding="utf-8")
-    return path
+    import core.pipeline as pipeline
+
+    key_path = tmp_path / "keys.json"
+    hex_key = secrets.token_hex(32)
+    key_path.write_text(json.dumps({"1": hex_key}), encoding="utf-8")
+
+    keys, source = pipeline.resolve_keys(PluginConfig.from_mapping({"openjm_key_file": str(key_path)}))
+    assert keys == {1: bytes.fromhex(hex_key)}
+    assert str(key_path) in source
 
 
-def test_build_export_returns_jm_and_cleans_up(monkeypatch, tmp_path, fake_images, key_file):
+def test_build_export_returns_jm_and_cleans_up(monkeypatch, tmp_path, fake_images):
     import core.pipeline as pipeline
 
     monkeypatch.setattr(
@@ -48,9 +61,7 @@ def test_build_export_returns_jm_and_cleans_up(monkeypatch, tmp_path, fake_image
         lambda jm_id, **kwargs: Album(album_id=str(jm_id), title="测试本子", images=fake_images),
     )
 
-    cfg = PluginConfig.from_mapping(
-        {"openjm_key_file": str(key_file), "work_dir": str(tmp_path / "work")}
-    )
+    cfg = PluginConfig.from_mapping({"work_dir": str(tmp_path / "work")})
     result = pipeline.build_export("1234567", cfg, tmp_path / "data")
 
     assert result.jm_path.is_file()
@@ -58,29 +69,19 @@ def test_build_export_returns_jm_and_cleans_up(monkeypatch, tmp_path, fake_image
     assert result.jm_path.name.startswith("doc_"), "文件名必须被 openjm 脱敏"
     assert result.album_title == "测试本子"
 
+    # 内置密钥加密出来的文件，用同一把钥匙应能正常校验
+    from openjm import JMCrypto
+
+    meta = JMCrypto(builtin_keys()).verify_file(result.jm_path)
+    assert meta["ext"] == "pdf"
+
     pipeline.cleanup(result.work_dir)
     assert not result.work_dir.exists(), "清理应把工作目录整个删掉"
 
 
-def test_build_export_fails_without_key(monkeypatch, tmp_path, fake_images):
-    import core.pipeline as pipeline
-
-    monkeypatch.setattr(
-        pipeline,
-        "download_album",
-        lambda jm_id, **kwargs: Album(album_id=str(jm_id), title="x", images=fake_images),
-    )
-    monkeypatch.delenv("OPENJM_KEY_FILE", raising=False)
-
-    cfg = PluginConfig.from_mapping({"openjm_key_file": "", "work_dir": str(tmp_path / "work")})
-    with pytest.raises(pipeline.ExportError):
-        pipeline.build_export("1234567", cfg, tmp_path / "data")
-
-
-def test_build_export_fails_when_key_file_missing(tmp_path):
-    from core.config import PluginConfig
+def test_build_export_rejects_missing_custom_key_file(tmp_path):
     import core.pipeline as pipeline
 
     cfg = PluginConfig.from_mapping({"openjm_key_file": str(tmp_path / "nope.json")})
     with pytest.raises(pipeline.ExportError):
-        pipeline.resolve_key_file(cfg)
+        pipeline.resolve_keys(cfg)

@@ -3,15 +3,21 @@
 `main.py` 只负责接事件、贴表情、发文件；这一包可以单独跑测试。
 """
 
+from .builtin_key import BUILTIN_KEY_HEX, BUILTIN_KEY_ID, builtin_keys
 from .config import PluginConfig
+from .groups import GroupStore
 from .pack import PackError, images_to_pdf
-from .pipeline import ExportError, ExportResult, build_export, cleanup, encrypt_to_openjm, resolve_key_file
+from .pipeline import ExportError, ExportResult, build_export, cleanup, encrypt_to_openjm, resolve_keys
 from .rules import JM_ID_PATTERN, Skip, decide, parse_jm_id
 from .source import Album, SourceError, download_album
 from .store import SuccessStore
 
 __all__ = [
+    "BUILTIN_KEY_HEX",
+    "BUILTIN_KEY_ID",
+    "builtin_keys",
     "PluginConfig",
+    "GroupStore",
     "PackError",
     "images_to_pdf",
     "ExportError",
@@ -19,7 +25,7 @@ __all__ = [
     "build_export",
     "cleanup",
     "encrypt_to_openjm",
-    "resolve_key_file",
+    "resolve_keys",
     "JM_ID_PATTERN",
     "Skip",
     "decide",
