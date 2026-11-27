@@ -44,7 +44,7 @@ def resolve_keys(cfg: PluginConfig) -> Tuple[Dict[int, bytes], str]:
     try:
         from openjm import load_root_keys
     except ImportError as exc:  # pragma: no cover - 只在缺少依赖时触发
-        raise ExportError("缺少 openjm SDK，请 `pip install openjm @ git+https://github.com/qichen-sbgh/openjm-sdk@main`") from exc
+        raise ExportError("缺少 openjm SDK，请 `pip install openjm @ git+https://github.com/qichen-sbgh/openjm-sdk@sdk-v0.1.0`") from exc
 
     return load_root_keys(candidate), f"配置文件 {candidate}"
 
@@ -54,7 +54,7 @@ def encrypt_to_openjm(pdf_path: Path, keys: Dict[int, bytes]) -> Path:
     try:
         from openjm import JMCrypto
     except ImportError as exc:  # pragma: no cover - 只在缺少依赖时触发
-        raise ExportError("缺少 openjm SDK，请 `pip install openjm @ git+https://github.com/qichen-sbgh/openjm-sdk@main`") from exc
+        raise ExportError("缺少 openjm SDK，请 `pip install openjm @ git+https://github.com/qichen-sbgh/openjm-sdk@sdk-v0.1.0`") from exc
 
     crypto = JMCrypto(keys)
     result = crypto.encrypt_file(str(pdf_path), mask_name=True)
