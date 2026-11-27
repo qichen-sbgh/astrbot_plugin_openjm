@@ -121,6 +121,15 @@ main.py            AstrBot 接线：事件、贴表情、发文件、/openjm 指
 _conf_schema.json  配置定义（WebUI 自动生成表单）
 ```
 
+## 与其他仓库的关系
+
+| 依赖 | 来源 | 说明 |
+| --- | --- | --- |
+| 协议语义 | [`openjm`](https://github.com/qichen-sbgh/openjm) 总仓 | 本仓**不实现协议**，只调用 SDK |
+| 加密实现 | [`openjm-sdk`](https://github.com/qichen-sbgh/openjm-sdk)，pip 依赖并 pin 到 `sdk-v0.1.0` | 不复制 SDK 代码；上游改接口不会静默把插件带崩 |
+| 阅读端 | [`openjm-mobile`](https://github.com/qichen-sbgh/openjm-mobile) | 发的 `.jm` 用它的 App 打开 |
+| 根密钥 | 内置 `key_id=1`（与 App 同一把） | 见上文「关于内置密钥」 |
+
 ## 与 jm_cosmos 的关系
 
 点子来自 [astrbot_plugin_jm_cosmos](https://github.com/GEMILUXVII/astrbot_plugin_jm_cosmos)，
