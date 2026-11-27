@@ -1,0 +1,65 @@
+{
+  "group_whitelist": {
+    "description": "启用的 QQ 群号（白名单）",
+    "type": "list",
+    "default": [],
+    "hint": "只有这些群里发的纯数字消息才会被当作 JM 号解析；留空 = 任何群都不启用"
+  },
+  "jm_blacklist": {
+    "description": "JM 号黑名单",
+    "type": "list",
+    "default": [],
+    "hint": "这些号不解析、不发送（5-9 位数字）"
+  },
+  "dedupe_days": {
+    "description": "成功记录保留天数",
+    "type": "int",
+    "default": 7,
+    "slider": { "min": 0, "max": 365, "step": 1 },
+    "hint": "同一个号在这么多天内成功发过就不再重复解析；0 = 每次都重新解析"
+  },
+  "openjm_key_file": {
+    "description": "openjm 根密钥文件",
+    "type": "string",
+    "default": "",
+    "hint": "JSON 文件，形如 {\"1\": \"<64 位 hex>\"}；留空则读环境变量 OPENJM_KEY_FILE。不要把密钥填在这里，填路径",
+    "obvious_hint": true
+  },
+  "work_dir": {
+    "description": "临时工作目录",
+    "type": "string",
+    "default": "",
+    "hint": "留空用插件数据目录下的 work/；下载的图片与 PDF 在发完后自动清理"
+  },
+  "jmcomic_option_file": {
+    "description": "jmcomic 配置文件（可选）",
+    "type": "string",
+    "default": "",
+    "hint": "需要登录 cookies / 代理 / 线程数时填 jmcomic 的 option.yml 路径；留空用默认配置"
+  },
+  "emoji_processing": {
+    "description": "开始解析时贴的表情 ID",
+    "type": "string",
+    "default": "324",
+    "hint": "QQ 小黄脸 ID（NapCat set_msg_emoji_like 的 emoji_id）；留空则不贴"
+  },
+  "emoji_failed": {
+    "description": "解析失败时贴的表情 ID",
+    "type": "string",
+    "default": "5",
+    "hint": "同上；留空则不贴"
+  },
+  "concurrency": {
+    "description": "同时处理的任务上限",
+    "type": "int",
+    "default": 2,
+    "slider": { "min": 1, "max": 8, "step": 1 },
+    "hint": "下载 + 打包都比较吃带宽和 CPU，别开太大"
+  },
+  "max_images": {
+    "description": "单个号最多打包多少张图",
+    "type": "int",
+    "default": 0,
+    "hint": "0 = 不限制；设小一点可以防超大本子把磁盘写满"
+  }
+}

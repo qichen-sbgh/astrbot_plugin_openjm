@@ -1,0 +1,4 @@
+jmcomic>=2.7.0
+pymupdf>=1.23.0
+# openjm SDK 还没发到 PyPI，直接装 git 版本
+openjm @ git+https://github.com/qichen-sbgh/openjm-sdk@main

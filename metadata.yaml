@@ -1,0 +1,6 @@
+name: astrbot_plugin_openjm
+display_name: openjm 文档分发
+desc: 群里发 JM 号，机器人把内容打包成 PDF、用 openjm 加密成 .jm 后只发文件回群里
+version: v0.1.0
+author: qichen-sbgh
+repo: https://github.com/qichen-sbgh/astrbot_plugin_openjm

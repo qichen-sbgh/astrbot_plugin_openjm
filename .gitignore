@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# 插件运行产物
+data/
+work/
+*.jm
+*.pdf
+keys*.json
+option.yml
+.env
