@@ -22,6 +22,8 @@ def _as_str_set(value: Any) -> set[str]:
         return set()
     out: set[str] = set()
     for item in value:
+        if item is None:
+            continue
         text = str(item).strip()
         if text:
             out.add(text)
@@ -41,9 +43,10 @@ def _as_int(value: Any, default: int, *, minimum: int = 0, maximum: int | None =
 
 
 def _as_text(value: Any, default: str = "") -> str:
+    """None（没这个配置）才用默认值；显式留空就是空——表情留空意味着"不贴"。"""
     if value is None:
         return default
-    return str(value).strip() or default
+    return str(value).strip()
 
 
 @dataclass(frozen=True)
